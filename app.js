@@ -19,8 +19,9 @@ const A=[
 ['UA','United','#0a4a9c','B',L('Chicago O’Hare,Denver,Houston Intercontinental,Los Angeles,Newark,San Francisco,Washington Dulles,Guam'),'1'],['CX','Cathay Pacific','#00645a','B',L('Hong Kong'),'1'],
 ['B6','JetBlue','#00337f','B',L('New York JFK,Boston,Fort Lauderdale,Orlando,San Juan'),'1'],
 ['AA','American Airlines','#9b1c31','',L('Dallas/Fort Worth,Charlotte,Chicago O’Hare,Los Angeles,Miami,New York JFK,Philadelphia,Phoenix,Washington National'),'2'],['WN','Southwest','#304cb2','',L('Baltimore,Chicago Midway,Dallas Love Field,Denver,Houston Hobby,Las Vegas,Nashville,Orlando,Phoenix,Oakland'),'2']];
-// DP and GS are fictional (their codes belong to other real carriers), so they keep text badges
-const badge=a=>a[0]=='DP'||a[0]=='GS'?`<span class="code" style="background:${a[2]}">${a[0]}</span>`:`<img class="logo" src="https://pics.avs.io/200/80/${a[0]}.png" alt="${a[1]} logo" onerror="this.replaceWith('${a[0]} ')">`;
+const badge=a=>`<img class="logo" src="${a[0]=='DP'||a[0]=='GS'?a[0].toLowerCase()+'.svg':'https://pics.avs.io/200/80/'+a[0]+'.png'}" alt="${a[1]}" onerror="this.replaceWith('${a[0]} ')">`;
+document.querySelectorAll('[data-logos]').forEach(el=>el.innerHTML=el.dataset.logos.split(',').map(c=>badge(A.find(a=>a[0]==c))).join(''));
+const P=new URLSearchParams(location.search),al=(P.get('al')||'').trim().toLowerCase(),fn=(P.get('fn')||'').trim();
 if($('#airlines'))$('#airlines').innerHTML=A.map(a=>`<div class="card">${badge(a)}<b>${a[1]}</b><br><small>${a[5]=='12'?'Terminals 1 and 2':'Terminal '+a[5]}</small></div>`).join('');
 if($('#hubs'))$('#hubs').innerHTML=A.slice(2).map(a=>`<div class="card"><h3>${badge(a)}${a[1]}</h3><p>${a[4].join(', ')}</p></div>`).join('');
 const rnd=(n,s)=>{let x=Math.imul(n^(s*2654435761),2246822519);x^=x>>>13;return (Math.imul(x,3266489917)>>>0)%1000};
@@ -45,12 +46,13 @@ function flights(arr){
  return out;
 }
 const row=f=>`<div class="row"><time>${fmt(f.time)}</time><span><b>${f.city}</b><small>${badge(f.a)}${f.no} ${f.a[1]}</small></span><span>${f.gate.startsWith('T2')?'T2 gate '+f.gate.slice(3):'T1 gate '+f.gate}<small class="${f.c}">${f.s}</small></span></div>`;
-let mode='d';
+let mode=P.get('m')=='a'?'a':'d';
+document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==mode));
 function draw(){
  if($('#mini'))$('#mini').innerHTML=flights(false).filter(f=>f.c!='off').slice(0,5).map(row).join('');
  if(!$('#full'))return;
  const term=$('#term').value,q=$('#q').value.toLowerCase();
- const list=flights(mode=='a').filter(f=>(!term||f.t==term)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)).slice(0,24);
+ const list=flights(mode=='a').filter(f=>(!term||f.t==term)&&(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)).slice(0,24);
  $('#full').innerHTML=list.map(row).join('')||'<p>No matching flights. Try another city or terminal.</p>';
  $('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. Updated '+fmt(Date.now())+' (your local time).';
 }
@@ -63,3 +65,4 @@ if($('#book'))$('#book').onsubmit=e=>{e.preventDefault();const d=new FormData(e.
  p.innerHTML='<h2>Parking pass</h2><p><b style="font-size:40px">Space '+n+'</b></p><p id="det" style="white-space:pre-line"></p><p><b>Screenshot this pass</b> and keep it with you. It isn’t saved.</p>';
  $('#det').textContent=`Confirmation FLX-${Date.now().toString(36).toUpperCase()}\n${d.get('n')}\nPlate ${d.get('p').toUpperCase()}\nArrive ${i.toLocaleString()}\nLeave ${o.toLocaleString()}\nFLX Parking Lot, T2 F Line station`;
  p.hidden=false;p.scrollIntoView()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{$('#m').value=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x==b))});
