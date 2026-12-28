@@ -19,9 +19,10 @@ const A=[
 ['UA','United','#0a4a9c','B',L('Chicago O’Hare,Denver,Houston Intercontinental,Los Angeles,Newark,San Francisco,Washington Dulles,Guam'),'1'],['CX','Cathay Pacific','#00645a','B',L('Hong Kong'),'1'],
 ['B6','JetBlue','#00337f','B',L('New York JFK,Boston,Fort Lauderdale,Orlando,San Juan'),'1'],
 ['AA','American Airlines','#9b1c31','',L('Dallas/Fort Worth,Charlotte,Chicago O’Hare,Los Angeles,Miami,New York JFK,Philadelphia,Phoenix,Washington National'),'2'],['WN','Southwest','#304cb2','',L('Baltimore,Chicago Midway,Dallas Love Field,Denver,Houston Hobby,Las Vegas,Nashville,Orlando,Phoenix,Oakland'),'2']];
-const badge=a=>`<span class="code" style="background:${a[2]}">${a[0]}</span>`;
+// DP and GS are fictional (their codes belong to other real carriers), so they keep text badges
+const badge=a=>a[0]=='DP'||a[0]=='GS'?`<span class="code" style="background:${a[2]}">${a[0]}</span>`:`<img class="logo" src="https://pics.avs.io/200/80/${a[0]}.png" alt="${a[1]} logo" onerror="this.replaceWith('${a[0]} ')">`;
 if($('#airlines'))$('#airlines').innerHTML=A.map(a=>`<div class="card">${badge(a)}<b>${a[1]}</b><br><small>${a[5]=='12'?'Terminals 1 and 2':'Terminal '+a[5]}</small></div>`).join('');
-if($('#hubs'))$('#hubs').innerHTML=A.slice(2).map(a=>`<div class="card"><h3>${a[1]}</h3><p>${a[4].join(', ')}</p></div>`).join('');
+if($('#hubs'))$('#hubs').innerHTML=A.slice(2).map(a=>`<div class="card"><h3>${badge(a)}${a[1]}</h3><p>${a[4].join(', ')}</p></div>`).join('');
 const rnd=(n,s)=>{let x=Math.imul(n^(s*2654435761),2246822519);x^=x>>>13;return (Math.imul(x,3266489917)>>>0)%1000};
 const mix=[0,0,0,0,1,2,3,4,5,6,7,8,9,10,9,10];
 const STEP=9*60000;
