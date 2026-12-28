@@ -9,7 +9,7 @@ const DP={
 'Southern Asia':L('Delhi,Mumbai,Bengaluru,Chennai,Hyderabad,Kolkata,Colombo,Malé,Kathmandu,Dhaka'),
 'China, Japan, South Korea and Vietnam':L('Beijing,Shanghai,Guangzhou,Shenzhen,Chengdu,Tokyo Haneda,Tokyo Narita,Osaka,Fukuoka,Sapporo,Seoul,Busan,Jeju,Ho Chi Minh City,Hanoi,Da Nang')};
 const USA=DP['United States (all 50 states)'].concat(DP.Heartlake);
-if($('#dests'))$('#dests').innerHTML=Object.entries(DP).map(([r,c])=>`<div class="card"><h3>${r} (${c.length})</h3><p>${c.join(', ')}</p></div>`).join('');
+if($('#dests'))$('#dests').innerHTML=Object.entries(DP).map(([r,c])=>`<div class="card" data-r="${r}"><h3>${r} (${c.length})</h3>${c.map(x=>`<a class="city chip" href="flights.html?q=${encodeURIComponent(x)}">${x}</a>`).join('')}</div>`).join('');
 // code, name, color, T1 concourse, destinations, terminals
 const A=[
 ['DP','DreamPacific Airways','#0a7c86','A',Object.values(DP).flat(),'12'],
@@ -22,8 +22,8 @@ const A=[
 const badge=a=>`<img class="logo" src="${a[0]=='DP'||a[0]=='GS'?a[0].toLowerCase()+'.svg':'https://pics.avs.io/200/80/'+a[0]+'.png'}" alt="${a[1]}" onerror="this.replaceWith('${a[0]} ')">`;
 document.querySelectorAll('[data-logos]').forEach(el=>el.innerHTML=el.dataset.logos.split(',').map(c=>badge(A.find(a=>a[0]==c))).join(''));
 const P=new URLSearchParams(location.search),al=(P.get('al')||'').trim().toLowerCase(),fn=(P.get('fn')||'').trim();
-if($('#airlines'))$('#airlines').innerHTML=A.map(a=>`<div class="card">${badge(a)}<b>${a[1]}</b><br><small>${a[5]=='12'?'Terminals 1 and 2':'Terminal '+a[5]}</small></div>`).join('');
-if($('#hubs'))$('#hubs').innerHTML=A.slice(2).map(a=>`<div class="card"><h3>${badge(a)}${a[1]}</h3><p>${a[4].join(', ')}</p></div>`).join('');
+if($('#airlines'))$('#airlines').innerHTML=A.map(a=>`<div class="card">${badge(a)}<br><small>${a[5]=='12'?'Terminals 1 and 2':'Terminal '+a[5]}</small></div>`).join('');
+if($('#hubs'))$('#hubs').innerHTML=A.slice(2).map(a=>`<div class="card"><h3>${badge(a)}</h3><p>${a[4].join(', ')}</p></div>`).join('');
 const rnd=(n,s)=>{let x=Math.imul(n^(s*2654435761),2246822519);x^=x>>>13;return (Math.imul(x,3266489917)>>>0)%1000};
 const mix=[0,0,0,0,1,2,3,4,5,6,7,8,9,10,9,10];
 const STEP=9*60000;
@@ -36,7 +36,7 @@ function flights(arr){
   const list=t=='2'&&a[0]=='DP'?USA:a[4];
   const late=rnd(k,3)<110?15+rnd(k,4)%4*10:0;
   const time=i*STEP+(arr?240000:0),mins=(time+late*60000-now)/60000;
-  const gate=t=='2'?'T2-'+(1+((i%6)+6)%6):a[3]+(1+((i%(a[3]=='A'?6:5))+11)%(a[3]=='A'?6:5));
+  const gate=t=='2'?'C'+(1+((i%6)+6)%6):a[3]+(1+((i%(a[3]=='A'?6:5))+11)%(a[3]=='A'?6:5));
   let s,c='go';
   if(arr){s=mins<-15?'At gate':mins<0?'Landed':mins<20?'Approaching':'On time';if(mins<0&&t=='1')s+=', bag '+(1+rnd(k,5)%5)}
   else{s=mins<0?'Departed':mins<10?'Gate closed':mins<15?'Final call':mins<40?'Boarding':'On time';if(mins<0)c='off';else if(mins<15)c='warn'}
@@ -45,19 +45,23 @@ function flights(arr){
  }
  return out;
 }
-const row=f=>`<div class="row"><time>${fmt(f.time)}</time><span><b>${f.city}</b><small>${badge(f.a)}${f.no} ${f.a[1]}</small></span><span>${f.gate.startsWith('T2')?'T2 gate '+f.gate.slice(3):'T1 gate '+f.gate}<small class="${f.c}">${f.s}</small></span></div>`;
+const open_=new Set;
+const counter=f=>f.t=='1'?'1–4 (oversize 5)':(f.a[0]=='DP'?'1–2':'3')+' (oversize 4)';
+const row=f=>`<details data-no="${f.no}"${open_.has(f.no)?' open':''}><summary class="row"><time>${fmt(f.time)}</time><span><b>${f.city}</b><small>${badge(f.a)}</small></span><span>Gate ${f.gate}<small class="${f.c}">${f.s}</small></span></summary><p>Check-in counters ${counter(f)}. Flight number ${f.no.split(' ')[1]}. PreCheck / Fast Lane available.</p></details>`;
+document.addEventListener&&document.addEventListener('toggle',e=>{const n=e.target.dataset.no;if(n)e.target.open?open_.add(n):open_.delete(n)},true);
+if($('#q'))$('#q').value=P.get('q')||'';
 let mode=P.get('m')=='a'?'a':'d';
 document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==mode));
 function draw(){
  if($('#mini'))$('#mini').innerHTML=flights(false).filter(f=>f.c!='off').slice(0,5).map(row).join('');
  if(!$('#full'))return;
- const term=$('#term').value,q=$('#q').value.toLowerCase();
- const list=flights(mode=='a').filter(f=>(!term||f.t==term)&&(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)).slice(0,24);
- $('#full').innerHTML=list.map(row).join('')||'<p>No matching flights. Try another city or terminal.</p>';
+ const q=$('#q').value.toLowerCase();
+ const list=flights(mode=='a').filter(f=>(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)).slice(0,24);
+ $('#full').innerHTML=list.map(row).join('')||'<p>No matching flights. Try another city or airline.</p>';
  $('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. Updated '+fmt(Date.now())+' (your local time).';
 }
 $$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));draw()});
-if($('#full'))$('#term').onchange=$('#q').oninput=draw;draw();setInterval(draw,20000);
+if($('#full'))$('#q').oninput=draw;draw();setInterval(draw,20000);
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('#nav').classList.toggle('open'));
 if($('#book'))$('#book').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),i=new Date(d.get('in')),o=new Date(d.get('out'));
  if(!(o>i)){$('#err').textContent='Choose a leave time after your arrival time.';return}
@@ -66,3 +70,15 @@ if($('#book'))$('#book').onsubmit=e=>{e.preventDefault();const d=new FormData(e.
  $('#det').textContent=`Confirmation FLX-${Date.now().toString(36).toUpperCase()}\n${d.get('n')}\nPlate ${d.get('p').toUpperCase()}\nArrive ${i.toLocaleString()}\nLeave ${o.toLocaleString()}\nFLX Parking Lot, T2 F Line station`;
  p.hidden=false;p.scrollIntoView()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{$('#m').value=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x==b))});
+const all=s=>[...document.querySelectorAll(s)];
+const pick=(group,btn)=>all(group).forEach(x=>x.setAttribute('aria-pressed',x==btn));
+all('[data-panel]').forEach(b=>b.onclick=()=>{pick('[data-panel]',b);all('.panel').forEach(p=>p.hidden=p.id!=b.dataset.panel)});
+if($('#picker')){$('#picker').innerHTML=A.map((a,i)=>`<button class="chip" data-al="${i}" aria-pressed="false">${badge(a)}</button>`).join('');
+all('[data-al]').forEach(b=>b.onclick=()=>{pick('[data-al]',b);const a=A[b.dataset.al];
+$('#result').innerHTML=[...a[5]].map(t=>`<div class="card"><h3>Terminal ${t}</h3><p class="huge">Counters ${counter({a,t}).replace(' (','</p><p>(')}</p></div>`).join('')})}
+all('[data-gate]').forEach(b=>b.onclick=()=>{pick('[data-gate]',b);const g=b.dataset.gate,f=[...flights(false)].sort((x,y)=>x.time-y.time).find(f=>f.gate==g&&f.c!='off');
+$('#gateinfo').innerHTML=f?row(f):`<p>No upcoming departures from ${g}.</p>`});
+if($('#dq')){let reg='';const f=()=>{const q=$('#dq').value.toLowerCase();all('#dests .card').forEach(c=>{let n=0;c.querySelectorAll('.city').forEach(x=>{x.hidden=!x.textContent.toLowerCase().includes(q);if(!x.hidden)n++});c.hidden=!n||(reg&&c.dataset.r!=reg)})};
+$('#dq').oninput=f;$('#regions').innerHTML=['All',...Object.keys(DP)].map(r=>`<button class="chip" data-r2="${r}">${r}</button>`).join('');
+all('[data-r2]').forEach(b=>b.onclick=()=>{pick('[data-r2]',b);reg=b.dataset.r2=='All'?'':b.dataset.r2;f()})}
+all('.logos.go img').forEach(i=>{i.style.cursor='pointer';i.onclick=()=>location.href='flights.html?al='+encodeURIComponent(i.alt)});
