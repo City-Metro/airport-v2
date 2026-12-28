@@ -1,5 +1,4 @@
-:root{--bg:#f6f7f9;--card:#fff;--ink:#101828;--mute:#5b667a;--line:#dfe3ea;--navy:#0b1f3a;--gold:#f2b705;--link:#1553a6;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root{--bg:#0a111e;--card:#111b2c;--ink:#eef2f8;--mute:#9ca8bc;--line:#243249;--link:#8ab8f5;color-scheme:dark}}
+:root{--bg:#000;--card:#05080f;--ink:#fff;--mute:#a3a9b5;--line:#1d2b4d;--navy:#05080f;--gold:#f2b705;--link:#8ab8f5;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Public Sans',system-ui,sans-serif}
 body:before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0);background:var(--navy);z-index:10}
@@ -56,3 +55,17 @@ summary{cursor:pointer}summary.row{list-style:none}.board details{border-bottom:
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .row small .logo{margin-top:4px;height:30px;width:80px}
 .fly{font-size:clamp(28px,4.5vw,44px);font-weight:800;line-height:1.15}.photo{margin-bottom:18px}.home .photo{margin-bottom:0}
+
+/* City Metro look */
+body,header,body:before{background:#000}
+header,header .mark .m,.mark i,nav a[aria-current],#menu{color:#fff}
+header{border-bottom:1px solid #2a2f3a}#menu{border-color:#fff5}nav a{color:#a3a9b5}
+.gov{flex-wrap:nowrap;background:#05080f;border-bottom:1px solid var(--line);padding:8px 16px}
+.gov span{min-width:0;line-height:1.3}
+.gov a{flex:none;display:flex;align-items:center;gap:6px;margin:0;border-color:#46567c;border-radius:99px;padding:5px 12px 5px 5px;font-weight:600;white-space:nowrap}
+.gov i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid #fff;border-radius:50%;line-height:1}
+.card,.board,.widget{border:1px solid var(--line);border-radius:14px}
+.card h3{font-size:19px}.card>span{color:var(--mute)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));margin-bottom:14px}
+.photo{border-radius:14px}
+.row{grid-template-columns:76px minmax(0,1fr) auto}.row time{font-size:16px}
