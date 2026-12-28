@@ -2,19 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Transit | FLX | Felix Lego City International Airport</title>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head><body>
-<header><a href="index.html" style="color:inherit;text-decoration:none"><b>✈ FLX</b></a>
+<div class="gov"><span>An official website of the City Metro Transit</span><span><a href="info.html">Services</a><a href="terminals.html">Directory</a></span></div>
+<header><a href="index.html" style="color:inherit;text-decoration:none"><b class="mark">FL<i>X</i></b></a>
 <button id="menu" aria-expanded="false" aria-controls="nav">☰ Menu</button>
-<nav id="nav"><a href="index.html">Home</a><a href="flights.html">Flights</a><a href="checkin.html">Check-in</a><a href="terminals.html">Terminals</a><a href="transit.html" aria-current="page">Transit</a><a href="parking.html">Parking</a><a href="info.html">Airport info</a></nav></header>
-<main><h1>Getting here</h1>
-<p><b>There is no curbside access to the terminals.</b> Arrive by rail, bus, or park and ride the connector.</p>
-<div class="grid"><div class="card"><h3>Terminal 1</h3><p>Airport Metro Transit Center: City Metro Rail A, B, D, E and F lines, City Metro-North RR and City MetroLink.</p></div>
-<div class="card"><h3>Terminal 2</h3><p>Bus lines and the same regional rail as the Transit Center. From the T2 metro station, walk or take the free shuttle.</p></div>
-<div class="card"><h3>Between terminals</h3><p>From T2, take the F Line (Airport Terminal Connector) to T1.</p></div>
-<div class="card"><h3>City Metro buses</h3><p>Routes 76, 111, 112, 113 and 211B.<br><b>211B Airport Express</b> runs directly to Union Station via Downtown LC.</p></div></div>
-<p>Schedules and fares: <a href="https://citymetro.xyz" target="_blank" rel="noopener">citymetro.xyz</a></p></main>
-<footer>FLX is a fictional Lego City airport. Flights are simulated. Not affiliated with the LEGO Group or any real airline.</footer>
+<nav id="nav"><a href="index.html">Home</a><a href="flights.html">Flights</a><a href="destinations.html">Destinations</a><a href="checkin.html">Check-in</a><a href="terminals.html">Terminals</a><a href="transit.html" aria-current="page">Transit</a><a href="parking.html">Parking</a><a href="info.html">Airport info</a></nav></header>
+<main><div class="photo"><div class="fly">Fly FLX</div><p>Felix Lego City International Airport</p></div><h1>Getting here</h1><h2>Where are you headed?</h2><div class="tools"><button class="chip" data-panel="g1" aria-pressed="true">Terminal 1</button><button class="chip" data-panel="g2" aria-pressed="false">Terminal 2</button><button class="chip" data-panel="g3" aria-pressed="false">Downtown LC</button><button class="chip" data-panel="g4" aria-pressed="false">Between terminals</button></div><div class="panel card" id="g1">Airport Metro Transit Center: City Metro Rail A, B, D, E and F lines, City Metro-North RR and City MetroLink.</div><div class="panel card" id="g2" hidden>Buses 76, 111, 112, 113 and 211B, plus regional rail. Walk or take the free shuttle from the T2 metro station.</div><div class="panel card" id="g3" hidden>Take the 211B Airport Express to Union Station via Downtown LC.</div><div class="panel card" id="g4" hidden>Ride the F Line (Airport Terminal Connector).</div><p>There is no curbside access to the terminals.</p></main>
+<footer><p>For pretend purposes only. © Copyright City Metro Transit. Not affiliated with any airline or the LEGO Group.</p><p><a href="https://citymetro.xyz">citymetro.xyz</a></p><p><small>Banner photo: <a href="https://commons.wikimedia.org/wiki/File:Washington_Dulles_International_Airport_at_Dusk.jpg">Joe Ravi</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, cropped.</small></p></footer>
 <script src="app.js"></script>
 </body></html>
