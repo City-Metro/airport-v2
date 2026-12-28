@@ -1,19 +1,20 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const L=c=>c.split(',');
 const DP={
-'United States (all 50 states)':L('Birmingham AL,Anchorage,Phoenix,Little Rock,San Francisco,Denver,Hartford,Wilmington DE,Miami,Orlando,Atlanta,Honolulu,Boise,Chicago,Indianapolis,Des Moines,Wichita,Louisville,New Orleans,Portland ME,Baltimore,Boston,Detroit,Minneapolis,Jackson MS,St. Louis,Bozeman,Omaha,Las Vegas,Manchester NH,Newark,Albuquerque,New York,Charlotte,Fargo,Columbus,Oklahoma City,Portland OR,Philadelphia,Providence,Charleston SC,Sioux Falls,Nashville,Dallas,Houston,Salt Lake City,Burlington VT,Washington Dulles,Seattle,Charleston WV,Milwaukee,Jackson Hole'),
-'Heartlake':['Sun City'],
+'Republic States of America':L('Birmingham AL,Anchorage,Phoenix,Little Rock,San Francisco,Denver,Hartford,Wilmington DE,Miami,Orlando,Atlanta,Honolulu,Boise,Chicago,Indianapolis,Des Moines,Wichita,Louisville,New Orleans,Portland ME,Baltimore,Boston,Detroit,Minneapolis,Jackson MS,St. Louis,Bozeman,Omaha,Las Vegas,Manchester NH,Newark,Albuquerque,New York,Charlotte,Fargo,Columbus,Oklahoma City,Portland OR,Philadelphia,Providence,Charleston SC,Sioux Falls,Nashville,Dallas,Houston,Salt Lake City,Burlington VT,Washington Dulles,Seattle,Charleston WV,Milwaukee,Jackson Hole,Sun City'),
 'Canada':L('Toronto,Vancouver,Montreal,Calgary,Edmonton,Ottawa,Halifax,Winnipeg,Quebec City'),
 'Mexico':L('Mexico City,Cancún,Guadalajara,Monterrey,Puerto Vallarta,Los Cabos,Mérida,Oaxaca'),
 'Western Europe':L('London,Manchester,Edinburgh,Dublin,Paris,Nice,Lyon,Amsterdam,Brussels,Luxembourg,Frankfurt,Munich,Berlin,Zurich,Geneva,Vienna,Rome,Milan,Venice,Madrid,Barcelona,Lisbon,Porto'),
-'Southern Asia':L('Delhi,Mumbai,Bengaluru,Chennai,Hyderabad,Kolkata,Colombo,Malé,Kathmandu,Dhaka'),
-'China, Japan, South Korea and Vietnam':L('Beijing,Shanghai,Guangzhou,Shenzhen,Chengdu,Tokyo Haneda,Tokyo Narita,Osaka,Fukuoka,Sapporo,Seoul,Busan,Jeju,Ho Chi Minh City,Hanoi,Da Nang')};
-const USA=DP['United States (all 50 states)'].concat(DP.Heartlake);
-if($('#dests'))$('#dests').innerHTML=Object.entries(DP).map(([r,c])=>`<div class="card" data-r="${r}"><h3>${r} (${c.length})</h3>${c.map(x=>`<a class="city chip" href="flights.html?q=${encodeURIComponent(x)}">${x}</a>`).join('')}</div>`).join('');
+'East Asia and Vietnam':L('Tokyo Haneda,Osaka,Seoul,Beijing,Shanghai,Guangzhou,Taipei,Ho Chi Minh City')};
+const USA=DP['Republic States of America'];
+const GSD={'Pacific and Southern Africa':L('Taipei,Sydney,Melbourne,Auckland,Singapore,Bangkok,Johannesburg,Cape Town'),'Asian capitals':L('Beijing,Seoul,Tokyo Haneda'),'Europe':L('London,Rome,Athens,Copenhagen'),'Sun City, Heartlake':['Sun City']};
+const chips=c=>c.map(x=>`<a class="city chip" href="flights.html?q=${encodeURIComponent(x)}">${x}</a>`).join('');
+const cards=(o,r)=>Object.entries(o).map(([n,c])=>`<div class="card" data-r="${r||n}"><h3>${n}</h3>${chips(c)}</div>`).join('');
+if($('#dests')){$('#dests').innerHTML=cards(DP);$('#gs').innerHTML=cards(GSD,'GlobeStar Airlines')}
 // code, name, color, T1 concourse, destinations, terminals
 const A=[
 ['DP','DreamPacific Airways','#0a7c86','A',Object.values(DP).flat(),'12'],
-['GS','GlobeStar Airlines','#5b3fa8','B',L('Sydney,Melbourne,Auckland,Taipei,Singapore,Bangkok,Johannesburg,Cape Town,Sun City'),'1'],
+['GS','GlobeStar Airlines','#5b3fa8','B',Object.values(GSD).flat(),'1'],
 ['BA','British Airways','#1d3b78','A',L('London Heathrow,London Gatwick'),'1'],['EK','Emirates','#b5121b','A',L('Dubai'),'1'],
 ['HA','Hawaiian Airlines','#5a2a7e','A',L('Honolulu,Kahului'),'1'],['LH','Lufthansa','#0b1f4d','A',L('Frankfurt,Munich'),'1'],
 ['UA','United','#0a4a9c','B',L('Chicago O’Hare,Denver,Houston Intercontinental,Los Angeles,Newark,San Francisco,Washington Dulles,Guam'),'1'],['CX','Cathay Pacific','#00645a','B',L('Hong Kong'),'1'],
@@ -24,30 +25,53 @@ document.querySelectorAll('[data-logos]').forEach(el=>el.innerHTML=el.dataset.lo
 const P=new URLSearchParams(location.search),al=(P.get('al')||'').trim().toLowerCase(),fn=(P.get('fn')||'').trim();
 if($('#airlines'))$('#airlines').innerHTML=A.map(a=>`<div class="card">${badge(a)}<br><small>${a[5]=='12'?'Terminals 1 and 2':'Terminal '+a[5]}</small></div>`).join('');
 if($('#hubs'))$('#hubs').innerHTML=A.slice(2).map(a=>`<div class="card"><h3>${badge(a)}</h3><p>${a[4].join(', ')}</p></div>`).join('');
-const rnd=(n,s)=>{let x=Math.imul(n^(s*2654435761),2246822519);x^=x>>>13;return (Math.imul(x,3266489917)>>>0)%1000};
-const mix=[0,0,0,0,1,2,3,4,5,6,7,8,9,10,9,10];
-const STEP=9*60000;
-const fmt=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+const TZ='America/Los_Angeles';
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return (h^h>>>13)>>>0};
+const laF=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+const laParts=t=>Object.fromEntries(laF.formatToParts(t).map(p=>[p.type,+p.value]));
+// Los Angeles wall-clock time to a real timestamp (handles daylight saving)
+const laTime=(y,m,d,min)=>{const g=Date.UTC(y,m-1,d,0,min),p=laParts(g);return g-(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-g)};
+const fmt=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+const day=t=>new Date(t).toLocaleDateString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric'});
+const DOM=new Set(USA.concat(L('Kahului,Guam,San Juan,Los Angeles,Chicago O’Hare,Chicago Midway,Houston Intercontinental,Houston Hobby,New York JFK,Fort Lauderdale,Dallas/Fort Worth,Dallas Love Field,Washington National,Oakland')));
+const cache={};
+// One day of flights: each airline flies each city 1 to 3 times. Domestic 5am-9:30pm, international 5pm-midnight.
+function schedule(y,m,d,arr){
+ const key=[y,m,d,arr].join('-');if(cache[key])return cache[key];
+ const out=[];
+ A.forEach(a=>a[4].forEach(city=>{
+  const id=a[0]+city+(arr?'a':'d'),dom=DOM.has(city),r=hash(id+key)%10;
+  const n=!dom?(r<8?1:2):r<4?1:r<8?2:3;
+  const start=dom?300:1020,span=(dom?990:415)/n;
+  for(let k=0;k<n;k++){
+   const h=hash(id+key+k),min=Math.round((start+k*span+h%Math.floor(span*.8))/5)*5;
+   const t=a[5]=='12'?(USA.includes(city)&&h%2?'2':'1'):a[5];
+   out.push({a,t,city,time:laTime(y,m,d,min),no:a[0]+' '+(100+hash(id+k)%900),h});
+  }
+ }));
+ out.sort((x,y)=>x.time-y.time);
+ out.forEach((f,i)=>f.gate=f.t=='2'?'C'+(1+i%6):f.a[3]+(1+i%(f.a[3]=='A'?6:5)));
+ return cache[key]=out;
+}
 function flights(arr){
- const now=Date.now(),out=[],base=Math.floor(now/STEP);
- for(let i=base-6;i<base+40;i++){
-  const k=i*2+(arr?1:0),p=((i%16)+16)%16,a=A[mix[p]],n=Math.floor(i/16)*mix.filter(x=>x==mix[p]).length+mix.slice(0,p).filter(x=>x==mix[p]).length;
-  const t=a[5]=='12'?(rnd(k,2)%2?'1':'2'):a[5];
-  const list=t=='2'&&a[0]=='DP'?USA:a[4];
-  const late=rnd(k,3)<110?15+rnd(k,4)%4*10:0;
-  const time=i*STEP+(arr?240000:0),mins=(time+late*60000-now)/60000;
-  const gate=t=='2'?'C'+(1+((i%6)+6)%6):a[3]+(1+((i%(a[3]=='A'?6:5))+11)%(a[3]=='A'?6:5));
-  let s,c='go';
-  if(arr){s=mins<-15?'At gate':mins<0?'Landed':mins<20?'Approaching':'On time';if(mins<0&&t=='1')s+=', bag '+(1+rnd(k,5)%5)}
-  else{s=mins<0?'Departed':mins<10?'Gate closed':mins<15?'Final call':mins<40?'Boarding':'On time';if(mins<0)c='off';else if(mins<15)c='warn'}
-  if(late&&mins>=(arr?20:40)){s='Delayed, now '+fmt(time+late*60000);c='warn'}
-  if(mins>-30)out.push({a,t,gate,time,s,c,city:list[(a[0]=='DP'?rnd(k,6):n)%list.length],no:a[0]+' '+(100+rnd(k,7))});
+ const now=Date.now(),p=laParts(now),out=[];
+ for(const off of [-1,0,1]){
+  const d=new Date(Date.UTC(p.year,p.month-1,p.day+off));
+  for(const f of schedule(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),arr)){
+   const late=f.h%100<10?15+f.h%4*10:0,mins=(f.time+late*60000-now)/60000;
+   if(mins<=-30)continue;
+   let s,c='go';
+   if(arr){s=mins<-15?'At gate':mins<0?'Landed':mins<20?'Approaching':'On time';if(mins<0&&f.t=='1')s+=', bag '+(1+f.h%5)}
+   else{s=mins<0?'Departed':mins<10?'Gate closed':mins<15?'Final call':mins<40?'Boarding':'On time';if(mins<0)c='off';else if(mins<15)c='warn'}
+   if(late&&mins>=(arr?20:40)){s='Delayed, now '+fmt(f.time+late*60000);c='warn'}
+   out.push({...f,s,c});
+  }
  }
  return out;
 }
 const open_=new Set;
 const counter=f=>f.t=='1'?'1–4 (oversize 5)':(f.a[0]=='DP'?'1–2':'3')+' (oversize 4)';
-const row=f=>`<details data-no="${f.no}"${open_.has(f.no)?' open':''}><summary class="row"><time>${fmt(f.time)}</time><span><b>${f.city}</b><small>${badge(f.a)}</small></span><span>Gate ${f.gate}<small class="${f.c}">${f.s}</small></span></summary><p>Check-in counters ${counter(f)}. Flight number ${f.no.split(' ')[1]}. PreCheck / Fast Lane available.</p></details>`;
+const row=f=>`<details data-no="${f.no}"${open_.has(f.no)?' open':''}><summary class="row"><time>${fmt(f.time)}${day(f.time)!=day(Date.now())?`<small>${day(f.time)}</small>`:''}</time><span><b>${f.city}</b><small>${badge(f.a)}</small></span><span>Gate ${f.gate}<small class="${f.c}">${f.s}</small></span></summary><p>Check-in counters ${counter(f)}. Flight number ${f.no.split(' ')[1]}. PreCheck / Fast Lane available.</p></details>`;
 document.addEventListener&&document.addEventListener('toggle',e=>{const n=e.target.dataset.no;if(n)e.target.open?open_.add(n):open_.delete(n)},true);
 if($('#q'))$('#q').value=P.get('q')||'';
 let mode=P.get('m')=='a'?'a':'d';
@@ -58,7 +82,7 @@ function draw(){
  const q=$('#q').value.toLowerCase();
  const list=flights(mode=='a').filter(f=>(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)).slice(0,24);
  $('#full').innerHTML=list.map(row).join('')||'<p>No matching flights. Try another city or airline.</p>';
- $('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. Updated '+fmt(Date.now())+' (your local time).';
+ $('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. All times are FLX local (Los Angeles) time. Updated '+fmt(Date.now())+'.';
 }
 $$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));draw()});
 if($('#full'))$('#q').oninput=draw;draw();setInterval(draw,20000);
@@ -78,7 +102,7 @@ all('[data-al]').forEach(b=>b.onclick=()=>{pick('[data-al]',b);const a=A[b.datas
 $('#result').innerHTML=[...a[5]].map(t=>`<div class="card"><h3>Terminal ${t}</h3><p class="huge">Counters ${counter({a,t}).replace(' (','</p><p>(')}</p></div>`).join('')})}
 all('[data-gate]').forEach(b=>b.onclick=()=>{pick('[data-gate]',b);const g=b.dataset.gate,f=[...flights(false)].sort((x,y)=>x.time-y.time).find(f=>f.gate==g&&f.c!='off');
 $('#gateinfo').innerHTML=f?row(f):`<p>No upcoming departures from ${g}.</p>`});
-if($('#dq')){let reg='';const f=()=>{const q=$('#dq').value.toLowerCase();all('#dests .card').forEach(c=>{let n=0;c.querySelectorAll('.city').forEach(x=>{x.hidden=!x.textContent.toLowerCase().includes(q);if(!x.hidden)n++});c.hidden=!n||(reg&&c.dataset.r!=reg)})};
-$('#dq').oninput=f;$('#regions').innerHTML=['All',...Object.keys(DP)].map(r=>`<button class="chip" data-r2="${r}">${r}</button>`).join('');
+if($('#dq')){let reg='';const f=()=>{const q=$('#dq').value.toLowerCase();all('#dests .card,#gs .card').forEach(c=>{let n=0;c.querySelectorAll('.city').forEach(x=>{x.hidden=!x.textContent.toLowerCase().includes(q);if(!x.hidden)n++});c.hidden=!n||(reg&&c.dataset.r!=reg)});$('#gsh').hidden=!all('#gs .card').some(c=>!c.hidden)};
+$('#dq').oninput=f;$('#regions').innerHTML=['All',...Object.keys(DP),'GlobeStar Airlines'].map(r=>`<button class="chip" data-r2="${r}">${r}</button>`).join('');
 all('[data-r2]').forEach(b=>b.onclick=()=>{pick('[data-r2]',b);reg=b.dataset.r2=='All'?'':b.dataset.r2;f()})}
 all('.logos.go img').forEach(i=>{i.style.cursor='pointer';i.onclick=()=>location.href='flights.html?al='+encodeURIComponent(i.alt)});
