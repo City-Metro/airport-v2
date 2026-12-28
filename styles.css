@@ -79,3 +79,10 @@ header{border-bottom:1px solid var(--line)}#menu{border-color:var(--line)}nav a{
 .steps h3{margin:2px 0 4px}
 input{min-width:0;font-size:16px}#q{flex:1 1 220px}
 @media(max-width:420px){.row{grid-template-columns:66px minmax(0,1fr) 88px;gap:8px;font-size:14px}.row time{font-size:14px}.row small .logo{width:66px}.gate{width:calc(33% - 6px)}}
+
+/* Board columns: time, destination, airline, gate, status */
+.board .row{grid-template-columns:6.5em minmax(0,2fr) minmax(0,1.4fr) 5em minmax(0,1.6fr);grid-template-areas:"t d a g s";gap:4px 12px;font-size:16px}
+.row time{grid-area:t;white-space:nowrap;font-size:1em}.row .dest{grid-area:d}.row .air{grid-area:a}.row .gt{grid-area:g;white-space:nowrap}.row .st{grid-area:s}
+.board .row>span:last-child{text-align:left}.air .logo{width:90px;height:32px}
+.board .head{color:var(--mute);font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.board .row{grid-template-columns:5.6em minmax(0,1fr) minmax(0,auto);grid-template-areas:"t d g" "t a s";font-size:14px}.board .head{display:none}.board .row>span:last-child{text-align:right}}
