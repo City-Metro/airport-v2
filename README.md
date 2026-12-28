@@ -20,8 +20,8 @@ flx-site/
 
 ## What to edit
 
-- Airlines and destinations: the `A` list in `app.js`
-- Flight frequency: `STEP` in `app.js`
+- Destinations: `DP` and `GSD` in `app.js`; other airlines: the `A` list
+- Flight frequency and time windows: `schedule()` in `app.js` (times are Los Angeles time)
 - Colors: the variables at the top of `styles.css`
 - Header, menu and footer: repeated in every `.html` file
 
