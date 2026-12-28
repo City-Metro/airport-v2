@@ -77,19 +77,20 @@ function flights(arr){
  return out;
 }
 const open_=new Set;
+const head='<div class="row head" aria-hidden="true"><span>Time</span><span class="dest">Destination</span><span class="air">Airline</span><span class="gt">Gate</span><span class="st">Status</span></div>';
 const counter=f=>f.t=='1'?'1–4 (oversize 5)':(f.a[0]=='DP'?'1–2':'3')+' (oversize 4)';
-const row=f=>`<details data-no="${f.no}"${open_.has(f.no)?' open':''}><summary class="row"><time>${fmt(f.time)}${day(f.time)!=day(Date.now())?`<small>${day(f.time)}</small>`:''}</time><span><b>${f.city}</b><small>${badge(f.a)}</small></span><span>Gate ${f.gate}<small class="${f.c}">${f.s}</small></span></summary><p>Check-in counters ${counter(f)}. Flight number ${f.no.split(' ')[1]}. PreCheck / Fast Lane available.</p></details>`;
+const row=f=>`<details data-no="${f.no}"${open_.has(f.no)?' open':''}><summary class="row"><time>${fmt(f.time)}${day(f.time)!=day(Date.now())?`<small>${day(f.time)}</small>`:''}</time><b class="dest">${f.city}</b><span class="air">${badge(f.a)}</span><span class="gt">Gate ${f.gate}</span><span class="st ${f.c}">${f.s}</span></summary><p>Check-in counters ${counter(f)}. Flight number ${f.no.split(' ')[1]}. PreCheck / Fast Lane available.</p></details>`;
 document.addEventListener&&document.addEventListener('toggle',e=>{const n=e.target.dataset.no;if(n)e.target.open?open_.add(n):open_.delete(n)},true);
 if($('#q'))$('#q').value=P.get('q')||'';
 let mode=P.get('m')=='a'?'a':'d';
 document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==mode));
 function draw(){
- if($('#mini'))$('#mini').innerHTML=flights(false).filter(f=>f.c!='off').slice(0,5).map(row).join('');
+ if($('#mini')){const m=flights(false).filter(f=>f.c!='off').slice(0,5);$('#mini').innerHTML=head+m.map(row).join('')};
  if(!$('#full'))return;
  const q=$('#q').value.toLowerCase();
  const list=flights(mode=='a').filter(f=>(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)).slice(0,24);
- $('#full').innerHTML=list.map(row).join('')||'<p>No matching flights. Try another city or airline.</p>';
- $('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. All times are FLX local (Los Angeles) time. Updated '+fmt(Date.now())+'.';
+ $('#full').innerHTML=list.length?head+list.map(row).join(''):'<p>No matching flights. Try another city or airline.</p>';
+ $('#full .head .dest')&&($('#full .head .dest').textContent=mode=='a'?'From':'Destination');$('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. All times are FLX local (Los Angeles) time. Updated '+fmt(Date.now())+'.';
 }
 $$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));draw()});
 if($('#full'))$('#q').oninput=draw;draw();setInterval(draw,20000);
