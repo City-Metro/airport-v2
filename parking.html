@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parking | FLX | Felix Lego City International Airport</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<header><a href="index.html" style="color:inherit;text-decoration:none"><b>✈ FLX</b></a>
+<button id="menu" aria-expanded="false" aria-controls="nav">☰ Menu</button>
+<nav id="nav"><a href="index.html">Home</a><a href="flights.html">Flights</a><a href="checkin.html">Check-in</a><a href="terminals.html">Terminals</a><a href="transit.html">Transit</a><a href="parking.html" aria-current="page">Parking</a><a href="info.html">Airport info</a></nav></header>
+<main><h1>Book parking</h1>
+<p>The 1,000-space FLX Parking Lot is beside the Terminal 2 F Line station. For T1, ride the F Line. For T2, walk or take the free shuttle.</p>
+<form class="card" id="book"><label>Full name<input name="n" required maxlength="40"></label><label>License plate<input name="p" required maxlength="10"></label><label>Arrive<input type="datetime-local" name="in" required></label><label>Leave<input type="datetime-local" name="out" required></label><button class="tab go2">Book space</button><p id="err" class="warn" role="alert"></p></form>
+<div class="card" id="pass" hidden></div></main>
+<footer>FLX is a fictional Lego City airport. Flights are simulated. Not affiliated with the LEGO Group or any real airline.</footer>
+<script src="app.js"></script>
+</body></html>
