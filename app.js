@@ -36,19 +36,25 @@ const fmt=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:TZ,hour:'numeric',
 const day=t=>new Date(t).toLocaleDateString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric'});
 const DOM=new Set(USA.concat(L('Kahului,Guam,San Juan,Los Angeles,Chicago O’Hare,Chicago Midway,Houston Intercontinental,Houston Hobby,New York JFK,Fort Lauderdale,Dallas/Fort Worth,Dallas Love Field,Washington National,Oakland')));
 const cache={};
-// One day of flights: each airline flies each city 1 to 3 times. Domestic 5am-9:30pm, international 5pm-midnight.
+// One day of flights. North America runs all day, trans-Pacific in the evening,
+// transatlantic mostly in the evening, London morning, midday and night.
+const PAC=new Set(L('Tokyo Haneda,Osaka,Seoul,Beijing,Shanghai,Guangzhou,Taipei,Ho Chi Minh City,Sydney,Melbourne,Auckland,Singapore,Bangkok,Hong Kong,Guam'));
+const ATL=new Set(Object.values(DP['Western Europe']).concat(GSD.Europe,L('London Heathrow,London Gatwick,Dubai,Johannesburg,Cape Town')));
 function schedule(y,m,d,arr){
  const key=[y,m,d,arr].join('-');if(cache[key])return cache[key];
  const out=[];
  A.forEach(a=>a[4].forEach(city=>{
-  const id=a[0]+city+(arr?'a':'d'),dom=DOM.has(city),r=hash(id+key)%10;
-  const n=!dom?(r<8?1:2):r<4?1:r<8?2:3;
-  const start=dom?300:1020,span=(dom?990:415)/n;
-  for(let k=0;k<n;k++){
-   const h=hash(id+key+k),min=Math.round((start+k*span+h%Math.floor(span*.8))/5)*5;
-   const t=a[5]=='12'?(USA.includes(city)&&h%2?'2':'1'):a[5];
+  const id=a[0]+city+(arr?'a':'d'),r=hash(id+key)%10;
+  let times;
+  const at=(lo,span,k)=>Math.round((lo+hash(id+key+k)%span)/5)*5;
+  if(PAC.has(city)){times=[at(1020,200,0)];if(r>7)times.push(at(1230,190,1))}
+  else if(city=='London Heathrow'||(city=='London'&&a[0]=='DP'))times=[at(450,90,0),at(750,120,1),at(1230,100,2)];
+  else if(ATL.has(city))times=[r<7?at(1020,360,0):at(420,480,0)];
+  else{const n=r<4?1:r<8?2:3;times=[...Array(n)].map((_,k)=>at(300+k*990/n,Math.floor(790/n),k))}
+  times.forEach((min,k)=>{
+   const h=hash(id+key+k),t=a[5]=='12'?(USA.includes(city)&&h%2?'2':'1'):a[5];
    out.push({a,t,city,time:laTime(y,m,d,min),no:a[0]+' '+(100+hash(id+k)%900),h});
-  }
+  });
  }));
  out.sort((x,y)=>x.time-y.time);
  out.forEach((f,i)=>f.gate=f.t=='2'?'C'+(1+i%6):f.a[3]+(1+i%(f.a[3]=='A'?6:5)));
@@ -60,7 +66,7 @@ function flights(arr){
   const d=new Date(Date.UTC(p.year,p.month-1,p.day+off));
   for(const f of schedule(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),arr)){
    const late=f.h%100<10?15+f.h%4*10:0,mins=(f.time+late*60000-now)/60000;
-   if(mins<=-30)continue;
+   if(mins<=0)continue;
    let s,c='go';
    if(arr){s=mins<-15?'At gate':mins<0?'Landed':mins<20?'Approaching':'On time';if(mins<0&&f.t=='1')s+=', bag '+(1+f.h%5)}
    else{s=mins<0?'Departed':mins<10?'Gate closed':mins<15?'Final call':mins<40?'Boarding':'On time';if(mins<0)c='off';else if(mins<15)c='warn'}
