@@ -9,7 +9,10 @@ const DP={
 'East Asia and Vietnam':L('Tokyo Haneda,Osaka,Seoul,Beijing,Shanghai,Guangzhou,Taipei,Ho Chi Minh City')};
 const USA=DP['United States (all 50 states)'].concat(DP['Republic States of America']);
 const GSD={'Pacific and Southern Africa':L('Taipei,Sydney,Melbourne,Auckland,Singapore,Bangkok,Johannesburg,Cape Town'),'Asian capitals':L('Beijing,Seoul,Tokyo Haneda'),'Europe':L('London,Rome,Athens,Copenhagen'),'Sun City, Heartlake':['Sun City']};
-const chips=c=>c.map(x=>`<a class="city chip" href="flights.html?q=${encodeURIComponent(x)}">${x}</a>`).join('');
+// Routes that don't fly daily: city -> once every N days
+const EVERY={Johannesburg:2,'Cape Town':7,Auckland:2,Athens:2,'Ho Chi Minh City':2};
+const often=c=>EVERY[c]?(EVERY[c]==7?' · weekly':` · every ${EVERY[c]} days`):'';
+const chips=c=>c.map(x=>`<a class="city chip" href="flights.html?q=${encodeURIComponent(x)}">${x}${often(x)}</a>`).join('');
 const cards=(o,r)=>Object.entries(o).map(([n,c])=>`<div class="card" data-r="${r||n}"><h3>${n}</h3>${chips(c)}</div>`).join('');
 if($('#dests')){$('#dests').innerHTML=cards(DP);$('#gs').innerHTML=cards(GSD,'GlobeStar Airlines')}
 // code, name, color, T1 concourse, destinations, terminals
@@ -50,6 +53,7 @@ function schedule(y,m,d,arr){
  const key=[y,m,d,arr].join('-');if(cache[key])return cache[key];
  const out=[];
  A.forEach(a=>a[4].forEach(city=>{
+  if(EVERY[city]&&(Date.UTC(y,m-1,d)/864e5+city.length)%EVERY[city])return;
   const id=a[0]+city+(arr?'a':'d'),r=hash(id)%10;
   let times;
   const at=(lo,span,k)=>Math.round((lo+hash(id+k)%span)/5)*5;
@@ -97,7 +101,7 @@ function draw(){
  if(!$('#full'))return;
  const q=$('#q').value.toLowerCase();
  const all=flights(mode=='a').filter(f=>(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)),list=all.slice(0,24),x=all.find(f=>f.x);if(x&&!list.includes(x))list.push(x);
- $('#full').innerHTML=list.length?head+list.map(row).join(''):'<p>No matching flights. Try another city or airline.</p>';
+ $('#full').innerHTML=list.length?head+list.map(row).join(''):'<p>No matching flights today or tomorrow. Some routes don’t fly daily. See Destinations.</p>';
  $('#full .head .dest')&&($('#full .head .dest').textContent=mode=='a'?'From':'Destination');$('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. All times are FLX local (Los Angeles) time. Updated '+fmt(Date.now())+'.';
 }
 $$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));draw()});
