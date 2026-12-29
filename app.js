@@ -61,12 +61,15 @@ function schedule(y,m,d,arr){
  const key=[y,m,d,arr].join('-');if(cache[key])return cache[key];
  const out=[];
  A.forEach(a=>a[4].forEach(city=>{
-  if(city=='Los Angeles')return;
+  if(city=='Los Angeles'||city=='Sun City')return;
   if(EVERY[city]&&(Date.UTC(y,m-1,d)/864e5+city.length)%EVERY[city])return;
   const id=a[0]+city+(arr?'a':'d'),r=hash(id)%10;
   let times;
   const at=(lo,span,k)=>Math.round((lo+hash(id+k)%span)/5)*5;
-  if(a[0]=='BA'){
+  if(a[0]=='EK'){
+   times=(arr?[720,1085,1290]:[555,1050,1310]).map((t,k)=>at(t,40,k));
+  }
+  else if(a[0]=='BA'){
    // British Airways: London flights spread across the whole day
    times=(city=='London Heathrow'?[390,660,930,1260]:[510,1095]).map((t,k)=>at(t+(arr?70:0),45,k));
   }
@@ -91,11 +94,14 @@ const pool=[];A.forEach(a=>a[4].forEach(c=>{if(POP.has(c))pool.push([a,c])}));
 // 8 a day each way to Los Angeles: 4 DreamPacific, 4 others
  const flight=(a,city,min,k)=>out.push({a,city,t:a[5]=='12'?'1':a[5],time:laTime(y,m,d,min),no:a[0]+' '+(100+hash(a[0]+city+k)%900),h:hash(a[0]+city+key+k)});
  [['DP',360],['UA',465],['DP',570],['AA',705],['DP',840],['DL',975],['DP',1110],['AS',1245]].forEach(([c,min],i)=>flight(A.find(a=>a[0]==c),'Los Angeles',min+(arr?50:0),'lax'+i));
+ // 7 a day each way to Sun City
+ [['DP',420],['GS',555],['DP',690],['GS',825],['DP',960],['GS',1140],['DP',1290]].forEach(([c,min],i)=>flight(A.find(a=>a[0]==c),'Sun City',min+(arr?40:0),'sun'+i));
  // top up to 500 a day, never more than 4 of the same flight
  const count={};out.forEach(f=>count[f.a[0]+f.city]=(count[f.a[0]+f.city]||0)+1);
- const extra=[];for(let k=0;k<3;k++)A.forEach(a=>a[4].forEach(c=>{const id=a[0]+c;if(c!='Los Angeles'&&!PAC.has(c)&&!ATL.has(c)&&!EVERY[c]&&count[id]+k<4)extra.push([a,c,k])}));
+ const extra=[];for(let k=0;k<3;k++)A.forEach(a=>a[4].forEach(c=>{const id=a[0]+c;if(c!='Los Angeles'&&c!='Sun City'&&!PAC.has(c)&&!ATL.has(c)&&!EVERY[c]&&count[id]+k<4)extra.push([a,c,k])}));
  extra.sort((x,y)=>x[2]-y[2]||hash(x[0][0]+x[1]+arr)-hash(y[0][0]+y[1]+arr));
  for(const [a,c,k] of extra){if(out.length>=500)break;flight(a,c,300+Math.round(hash(a[0]+c+arr+'x'+k)%1080/5)*5,'x'+k)}
+ for(let i=out.length-1;i>=0&&out.length>500;i--){const f=out[i],id=f.a[0]+f.city;if(count[id]>2&&!['Los Angeles','Sun City'].includes(f.city)&&!PAC.has(f.city)&&!ATL.has(f.city)){out.splice(i,1);count[id]--}}
  out.sort((x,y)=>x.time-y.time);
  if(!arr){const eve=out.filter(f=>{const h=laParts(f.time).hour;return h>=18&&h<21&&!PAC.has(f.city)&&!ATL.has(f.city)});if(eve.length)eve[hash(key)%eve.length].x=true}
  out.forEach((f,i)=>f.gate=f.t=='2'?'C'+(1+i%6):f.a[3]+(1+i%(f.a[3]=='A'?6:5)));
