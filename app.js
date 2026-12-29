@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const L=c=>c.split(',');
 const DP={
 'Republic States of America':['Sun City'],
-'United States (all 50 states)':L('Birmingham AL,Anchorage,Phoenix,Little Rock,San Francisco,Denver,Hartford,Wilmington DE,Miami,Orlando,Atlanta,Honolulu,Boise,Chicago,Indianapolis,Des Moines,Wichita,Louisville,New Orleans,Portland ME,Baltimore,Boston,Detroit,Minneapolis,Jackson MS,St. Louis,Bozeman,Omaha,Las Vegas,Manchester NH,Newark,Albuquerque,New York,Charlotte,Fargo,Columbus,Oklahoma City,Portland OR,Philadelphia,Providence,Charleston SC,Sioux Falls,Nashville,Dallas,Houston,Salt Lake City,Burlington VT,Washington Dulles,Seattle,Charleston WV,Milwaukee,Jackson Hole'),
+'United States (all 50 states)':L('Birmingham AL,Anchorage,Phoenix,Little Rock,San Francisco,Denver,Hartford,Wilmington DE,Miami,Orlando,Atlanta,Honolulu,Boise,Chicago,Indianapolis,Des Moines,Wichita,Louisville,New Orleans,Portland ME,Baltimore,Boston,Detroit,Minneapolis,Jackson MS,St. Louis,Bozeman,Omaha,Las Vegas,Manchester NH,Newark,Albuquerque,New York,Charlotte,Fargo,Columbus,Oklahoma City,Portland OR,Philadelphia,Providence,Charleston SC,Sioux Falls,Nashville,Dallas,Houston,Salt Lake City,Burlington VT,Washington Dulles,Seattle,Charleston WV,Milwaukee,Jackson Hole,Los Angeles'),
 'Canada':L('Toronto,Vancouver,Montreal,Calgary,Edmonton,Ottawa,Halifax,Winnipeg,Quebec City'),
 'Mexico':L('Mexico City,Cancún,Guadalajara,Monterrey,Puerto Vallarta,Los Cabos,Mérida,Oaxaca'),
 'Western Europe':L('London,Manchester,Edinburgh,Dublin,Paris,Nice,Lyon,Amsterdam,Brussels,Luxembourg,Frankfurt,Munich,Berlin,Zurich,Geneva,Vienna,Rome,Milan,Venice,Madrid,Barcelona,Lisbon,Porto'),
@@ -29,11 +29,16 @@ const A=[
 ['AC','Air Canada','#d22630','B',L('Toronto,Vancouver,Montreal,Calgary'),'1'],
 ['AM','Aeromexico','#0b2343','B',L('Mexico City,Guadalajara,Monterrey,Cancún'),'1'],
 ['WS','WestJet','#00a3ad','B',L('Calgary,Vancouver'),'1']];
+// extra cities for the other airlines
+const ADD={UA:'Dallas/Fort Worth,Atlanta,Phoenix,Austin,Miami,Philadelphia,Mexico City,Los Angeles',AA:'Denver,Las Vegas,Seattle,San Francisco,Orlando,Austin,Nashville,Los Angeles',
+DL:'Dallas/Fort Worth,Orlando,Las Vegas,Miami,Los Angeles',AS:'Dallas/Fort Worth,Denver,Las Vegas,Phoenix,San Diego,Cabo San Lucas,Los Angeles',B6:'Dallas/Fort Worth,Washington National,Las Vegas',
+WN:'Atlanta,Tampa,New Orleans',AC:'Ottawa,Edmonton',AM:'Puerto Vallarta',WS:'Toronto,Edmonton'};
+A.forEach(a=>{if(a[0]=='DP')a[4]=[...new Set([...a[4],'Los Angeles'])];else if(ADD[a[0]])a[4]=[...new Set([...a[4],...L(ADD[a[0]])])]});
 const badge=a=>`<img class="logo" src="${a[0]=='DP'||a[0]=='GS'?a[0].toLowerCase()+'.svg':'https://pics.avs.io/200/80/'+a[0]+'.png'}" alt="${a[1]}" onerror="this.replaceWith('${a[0]} ')">`;
 document.querySelectorAll('[data-logos]').forEach(el=>el.innerHTML=el.dataset.logos.split(',').map(c=>badge(A.find(a=>a[0]==c))).join(''));
 const P=new URLSearchParams(location.search),al=(P.get('al')||'').trim().toLowerCase(),fn=(P.get('fn')||'').trim();
 if($('#airlines'))$('#airlines').innerHTML=A.map(a=>`<div class="card">${badge(a)}<br><small>${a[5]=='12'?'Terminals 1 and 2':'Terminal '+a[5]}</small></div>`).join('');
-const region=c=>DP.Canada.includes(c)?'Canada':DP.Mexico.includes(c)?'Mexico':c=='Sun City'?'Republic States of America':/London|Frankfurt|Munich|Dubai/.test(c)?'Europe and Middle East':c=='Hong Kong'?'Asia':'United States';
+const region=c=>DP.Canada.includes(c)||/Ottawa|Edmonton|Montreal/.test(c)?'Canada':DP.Mexico.includes(c)||/Cabo|Vallarta/.test(c)?'Mexico':c=='Sun City'?'Republic States of America':/London|Frankfurt|Munich|Dubai/.test(c)?'Europe and Middle East':c=='Hong Kong'?'Asia':'United States';
 if($('#hubs')){$('#hubs').className='';$('#hubs').innerHTML=A.slice(2).map(a=>{const g={};a[4].forEach(c=>(g[region(c)]=g[region(c)]||[]).push(c));return `<div class="hub"><h3>${badge(a)} ${a[1]}</h3><div class="grid">${cards(g,a[1])}</div></div>`}).join('')}
 const TZ='America/Los_Angeles';
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return (h^h>>>13)>>>0};
@@ -49,23 +54,48 @@ const cache={};
 // transatlantic mostly in the evening, London morning, midday and night.
 const PAC=new Set(L('Tokyo Haneda,Osaka,Seoul,Beijing,Shanghai,Guangzhou,Taipei,Ho Chi Minh City,Sydney,Melbourne,Auckland,Singapore,Bangkok,Hong Kong,Guam'));
 const ATL=new Set(Object.values(DP['Western Europe']).concat(GSD.Europe,L('London Heathrow,London Gatwick,Dubai,Johannesburg,Cape Town')));
+const POP=new Set(L('New York JFK,Chicago O’Hare,Chicago,Denver,Las Vegas,San Francisco,Seattle,Phoenix,Dallas/Fort Worth,Atlanta,Honolulu,Orlando,Boston,Mexico City,Toronto,Vancouver,Cancún'));
+// overnight departures (minutes after midnight), one popular route each
+const NIGHT=[10,35,65,120,180,235,270,1275,1310,1345,1390,1420];
 function schedule(y,m,d,arr){
  const key=[y,m,d,arr].join('-');if(cache[key])return cache[key];
  const out=[];
  A.forEach(a=>a[4].forEach(city=>{
+  if(city=='Los Angeles')return;
   if(EVERY[city]&&(Date.UTC(y,m-1,d)/864e5+city.length)%EVERY[city])return;
   const id=a[0]+city+(arr?'a':'d'),r=hash(id)%10;
   let times;
   const at=(lo,span,k)=>Math.round((lo+hash(id+k)%span)/5)*5;
-  if(PAC.has(city)){times=[at(1020,200,0)];if(r>7)times.push(at(1230,190,1))}
+  if(a[0]=='BA'){
+   // British Airways: London flights spread across the whole day
+   times=(city=='London Heathrow'?[390,660,930,1260]:[510,1095]).map((t,k)=>at(t+(arr?70:0),45,k));
+  }
+  else if(arr&&(PAC.has(city)||ATL.has(city))){
+   const mid=(k)=>at(660,180,k),eve=(k)=>at(1020,355,k);
+   times=city.startsWith('London')&&(a[0]=='DP'||city=='London Heathrow')?[mid(0),eve(1),eve(2)]:[hash(id)%5==0?at(300,1080,0):hash(id)%5<3?mid(0):eve(0)];
+  }
+  else if(PAC.has(city)){times=[at(1020,200,0)];if(r>7)times.push(at(1230,190,1))}
   else if(city=='London Heathrow'||(city=='London'&&a[0]=='DP'))times=[at(450,90,0),at(750,120,1),at(1230,100,2)];
   else if(ATL.has(city))times=[r<7?at(1020,360,0):at(420,480,0)];
-  else{const n=r<4?1:r<8?2:3;times=[...Array(n)].map((_,k)=>at(300+k*990/n,Math.floor(790/n),k))}
+  else{const n=POP.has(city)?3:r<4?1:r<8?2:3;times=[...Array(n)].map((_,k)=>at(300+k*990/n,Math.floor(790/n),k))}
   times.forEach((min,k)=>{
    const h=hash(id+key+k),t=a[5]=='12'?(USA.includes(city)&&hash(id+k)%2?'2':'1'):a[5];
    out.push({a,t,city,time:laTime(y,m,d,min),no:a[0]+' '+(100+hash(id+k)%900),h});
   });
  }));
+ out.sort((x,y)=>x.time-y.time);
+const pool=[];A.forEach(a=>a[4].forEach(c=>{if(POP.has(c))pool.push([a,c])}));
+ pool.sort((x,y)=>hash(x[0][0]+x[1]+arr)-hash(y[0][0]+y[1]+arr));
+ NIGHT.forEach((min,i)=>{const [a,city]=pool[i],h=hash(a[0]+city+key+'n');out.push({a,city,t:a[5]=='12'?'1':a[5],time:laTime(y,m,d,min),no:a[0]+' '+(100+hash(a[0]+city+'n')%900),h})});
+ out.sort((x,y)=>x.time-y.time);
+// 8 a day each way to Los Angeles: 4 DreamPacific, 4 others
+ const flight=(a,city,min,k)=>out.push({a,city,t:a[5]=='12'?'1':a[5],time:laTime(y,m,d,min),no:a[0]+' '+(100+hash(a[0]+city+k)%900),h:hash(a[0]+city+key+k)});
+ [['DP',360],['UA',465],['DP',570],['AA',705],['DP',840],['DL',975],['DP',1110],['AS',1245]].forEach(([c,min],i)=>flight(A.find(a=>a[0]==c),'Los Angeles',min+(arr?50:0),'lax'+i));
+ // top up to 500 a day, never more than 4 of the same flight
+ const count={};out.forEach(f=>count[f.a[0]+f.city]=(count[f.a[0]+f.city]||0)+1);
+ const extra=[];for(let k=0;k<3;k++)A.forEach(a=>a[4].forEach(c=>{const id=a[0]+c;if(c!='Los Angeles'&&!PAC.has(c)&&!ATL.has(c)&&!EVERY[c]&&count[id]+k<4)extra.push([a,c,k])}));
+ extra.sort((x,y)=>x[2]-y[2]||hash(x[0][0]+x[1]+arr)-hash(y[0][0]+y[1]+arr));
+ for(const [a,c,k] of extra){if(out.length>=500)break;flight(a,c,300+Math.round(hash(a[0]+c+arr+'x'+k)%1080/5)*5,'x'+k)}
  out.sort((x,y)=>x.time-y.time);
  if(!arr){const eve=out.filter(f=>{const h=laParts(f.time).hour;return h>=18&&h<21&&!PAC.has(f.city)&&!ATL.has(f.city)});if(eve.length)eve[hash(key)%eve.length].x=true}
  out.forEach((f,i)=>f.gate=f.t=='2'?'C'+(1+i%6):f.a[3]+(1+i%(f.a[3]=='A'?6:5)));
@@ -96,12 +126,14 @@ document.addEventListener&&document.addEventListener('toggle',e=>{const n=e.targ
 if($('#q'))$('#q').value=P.get('q')||'';
 let mode=P.get('m')=='a'?'a':'d';
 document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==mode));
+let lim=40;
 function draw(){
  if($('#mini')){const m=flights(false).filter(f=>f.c!='off').slice(0,5);$('#mini').innerHTML=head+m.map(row).join('')};
  if(!$('#full'))return;
  const q=$('#q').value.toLowerCase();
- const all=flights(mode=='a').filter(f=>(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)),list=all.slice(0,24),x=all.find(f=>f.x);if(x&&!list.includes(x))list.push(x);
+ const all=flights(mode=='a').filter(f=>(f.a[0]+' '+f.a[1]).toLowerCase().includes(al)&&f.no.includes(fn)&&(f.city+f.a[1]+f.no).toLowerCase().includes(q)),list=all.slice(0,lim),x=all.find(f=>f.x);if(x&&!list.includes(x))list.push(x);
  $('#full').innerHTML=list.length?head+list.map(row).join(''):'<p>No matching flights today or tomorrow. Some routes don’t fly daily. See Destinations.</p>';
+ if(all.length>lim){const b=document.createElement('button');b.className='go2';b.textContent='Show more flights';b.onclick=()=>{lim+=40;draw()};$('#full').append(b)}
  $('#full .head .dest')&&($('#full .head .dest').textContent=mode=='a'?'From':'Destination');$('#clock').textContent=(mode=='a'?'Arrivals from':'Departures to')+' destinations shown. All times are FLX local (Los Angeles) time. Updated '+fmt(Date.now())+'.';
 }
 $$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));draw()});
